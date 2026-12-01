@@ -2,6 +2,7 @@
 
 IMPROVEMENTS:
 
+* git: Reject refs containing spaces before cloning or updating, with a hint to encode literal plus signs as `%2B` in the `ref` query parameter.
 * http: Return a typed `*HTTPStatusError` for non-2xx response codes [[GH-660](https://github.com/hashicorp/go-getter/pull/660)]
 
 
