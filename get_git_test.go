@@ -55,6 +55,45 @@ func TestGitGetter(t *testing.T) {
 	}
 }
 
+func TestGitGetter_refEncoding(t *testing.T) {
+	if !testHasGit {
+		t.Skip("git not found, skipping")
+	}
+
+	for _, query := range []string{"ref=v1.0.0+build", "ref=v1.0.0%20build"} {
+		t.Run(query, func(t *testing.T) {
+			dst := filepath.Join(t.TempDir(), "target")
+			u := &url.URL{Scheme: "file", Path: "/nonexistent", RawQuery: query}
+			err := new(GitGetter).Get(dst, u)
+			if err == nil || !strings.Contains(err.Error(), "%2B") {
+				t.Fatalf("expected ref encoding hint, got: %v", err)
+			}
+			if _, err := os.Stat(dst); !os.IsNotExist(err) {
+				t.Fatalf("destination should not be created, got: %v", err)
+			}
+		})
+	}
+
+	for _, depth := range []string{"0", "1"} {
+		t.Run("encoded-plus-depth-"+depth, func(t *testing.T) {
+			repo := testGitRepo(t, "ref-encoding")
+			repo.commitFile("foo.txt", "hello")
+			repo.git("tag", "v1.0.0+build")
+			repo.url.RawQuery = "ref=v1.0.0%2Bbuild&depth=" + depth
+			dst := filepath.Join(t.TempDir(), "target")
+			g := new(GitGetter)
+			for i := 0; i < 2; i++ {
+				if err := g.Get(dst, repo.url); err != nil {
+					t.Fatalf("get %d failed: %s", i, err)
+				}
+			}
+			if _, err := os.Stat(filepath.Join(dst, "foo.txt")); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
 func TestGitGetter_branch(t *testing.T) {
 	if !testHasGit {
 		t.Skip("git not found, skipping")

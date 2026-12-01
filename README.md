@@ -289,7 +289,10 @@ None
 
   * `ref` - The Git ref to checkout. This is a ref, so it can point to
     a commit SHA, a branch name, etc. If it is a named ref such as a branch
-    name, go-getter will update it to the latest on each get.
+    name, go-getter will update it to the latest on each get. The value is
+    URL query decoded, so literal `+` characters must be encoded as `%2B`
+    (for example, `?ref=v1.0.0%2Bbuild`). Unescaped `+` characters decode
+    to spaces, which are not valid in Git refs.
 
   * `sshkey` - An SSH private key to use during clones. The provided key must
     be a base64-encoded string. For example, to generate a suitable `sshkey`

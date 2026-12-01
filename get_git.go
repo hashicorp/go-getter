@@ -85,6 +85,10 @@ func (g *GitGetter) Get(dst string, u *url.URL) error {
 		u.RawQuery = q.Encode()
 	}
 
+	if strings.Contains(ref, " ") {
+		return fmt.Errorf("invalid ref: %q; spaces are not allowed in Git refs; encode literal plus signs as %%2B in the ref query parameter", ref)
+	}
+
 	var sshKeyFile string
 	if sshKey != "" {
 		// Check that the git version is sufficiently new.
