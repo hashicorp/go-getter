@@ -27,7 +27,7 @@ func (d *GitHubDetector) Detect(src, _ string) (string, bool, error) {
 
 func (d *GitHubDetector) detectHTTP(src string) (string, bool, error) {
 	parts := strings.Split(src, "/")
-	if len(parts) < 3 {
+	if len(parts) < 3 || parts[1] == "" || parts[2] == "" {
 		return "", false, fmt.Errorf(
 			"GitHub URLs should be github.com/username/repo")
 	}

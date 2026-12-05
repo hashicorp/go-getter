@@ -16,7 +16,7 @@ import (
 type Detector interface {
 	// Detect will detect whether the string matches a known pattern to
 	// turn it into a proper URL.
-	Detect(string, string) (string, bool, error)
+	Detect(src, pwd string) (string, bool, error)
 }
 
 // Detectors is the list of detectors that are tried on an invalid URL.

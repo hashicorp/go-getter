@@ -45,3 +45,24 @@ func TestGitHubDetector(t *testing.T) {
 		}
 	}
 }
+
+func TestGitHubDetector_invalid(t *testing.T) {
+	cases := []string{
+		// missing repo
+		"github.com/hashicorp",
+		// trailing slash leaves the repo name empty
+		"github.com/hashicorp/",
+		// empty owner
+		"github.com//go-getter",
+	}
+
+	f := new(GitHubDetector)
+	for _, input := range cases {
+		t.Run(input, func(t *testing.T) {
+			output, _, err := f.Detect(input, "")
+			if err == nil {
+				t.Fatalf("expected error, got output: %q", output)
+			}
+		})
+	}
+}
