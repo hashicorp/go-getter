@@ -219,7 +219,7 @@ func (g *GitGetter) clone(ctx context.Context, dst, sshKeyFile string, u *url.UR
 
 	originalRef := ref // we handle an unspecified ref differently than explicitly selecting the default branch below
 	if ref == "" {
-		ref = findRemoteDefaultBranch(ctx, u)
+		ref = findRemoteDefaultBranch(ctx, u, sshKeyFile)
 	}
 	if depth > 0 {
 		args = append(args, "--depth", strconv.Itoa(depth))
@@ -284,6 +284,7 @@ func (g *GitGetter) update(ctx context.Context, dst, sshKeyFile string, u *url.U
 	// Fetch the remote ref
 	cmd = exec.CommandContext(ctx, "git", "fetch", "--tags")
 	cmd.Dir = dst
+	setupGitEnv(cmd, sshKeyFile)
 	err = getRunCommand(cmd)
 	if err != nil {
 		return err
@@ -292,6 +293,7 @@ func (g *GitGetter) update(ctx context.Context, dst, sshKeyFile string, u *url.U
 	// Fetch the remote ref
 	cmd = exec.CommandContext(ctx, "git", "fetch", "origin", "--", ref)
 	cmd.Dir = dst
+	setupGitEnv(cmd, sshKeyFile)
 	err = getRunCommand(cmd)
 	if err != nil {
 		return err
@@ -340,10 +342,11 @@ func (g *GitGetter) fetchSubmodules(ctx context.Context, dst, sshKeyFile string,
 
 // findRemoteDefaultBranch checks the remote repo's HEAD symref to return the remote repo's
 // default branch. "master" is returned if no HEAD symref exists.
-func findRemoteDefaultBranch(ctx context.Context, u *url.URL) string {
+func findRemoteDefaultBranch(ctx context.Context, u *url.URL, sshKeyFile string) string {
 	var stdoutbuf bytes.Buffer
 	cmd := exec.CommandContext(ctx, "git", "ls-remote", "--symref", "--", u.String(), "HEAD")
 	cmd.Stdout = &stdoutbuf
+	setupGitEnv(cmd, sshKeyFile)
 	err := cmd.Run()
 	matches := lsRemoteSymRefRegexp.FindStringSubmatch(stdoutbuf.String())
 	if err != nil || matches == nil {
