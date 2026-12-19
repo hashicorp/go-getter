@@ -18,6 +18,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/hashicorp/go-cleanhttp"
 )
@@ -734,6 +735,47 @@ func TestHttpGetter__endless_body(t *testing.T) {
 	err := client.Get()
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
+func TestHttpGetter__endless_body_withProgress(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+
+	ln := testHttpServerWithEndlessBody(t)
+
+	var u url.URL
+	u.Scheme = "http"
+	u.Host = ln.Addr().String()
+	u.Path = "/"
+	dst := filepath.Join(t.TempDir(), "target")
+
+	httpGetter := new(HttpGetter)
+	httpGetter.MaxBytes = 10
+	httpGetter.DoNotCheckHeadFirst = true
+
+	client := &Client{
+		Ctx:              ctx,
+		Mode:             ClientModeFile,
+		ProgressListener: &MockProgressTracking{},
+		Getters: map[string]Getter{
+			"http": httpGetter,
+		},
+	}
+
+	client.Src = u.String()
+	client.Dst = dst
+
+	if err := client.Get(); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	fi, err := os.Stat(dst)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fi.Size() != 10 {
+		t.Fatalf("expected 10 bytes, got %d", fi.Size())
 	}
 }
 

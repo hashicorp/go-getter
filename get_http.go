@@ -514,7 +514,7 @@ func (g *HttpGetter) GetFile(dst string, src *url.URL) error {
 	if g.client != nil && g.client.ProgressListener != nil {
 		// track download
 		fn := filepath.Base(src.EscapedPath())
-		body = g.client.ProgressListener.TrackProgress(fn, currentFileSize, currentFileSize+resp.ContentLength, resp.Body)
+		body = g.client.ProgressListener.TrackProgress(fn, currentFileSize, currentFileSize+resp.ContentLength, body)
 	}
 	defer func() { _ = body.Close() }()
 
