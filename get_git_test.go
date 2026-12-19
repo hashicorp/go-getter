@@ -641,6 +641,69 @@ func TestGitGetter_sshKey(t *testing.T) {
 	}
 }
 
+func TestGitGetter_sshKeyUsedOnUpdate(t *testing.T) {
+	if !testHasGit {
+		t.Skip("git not found, skipping")
+	}
+	if runtime.GOOS == "windows" {
+		t.Skip("uses a shell script as ssh command")
+	}
+
+	repo := testGitRepo(t, "sshkey-update")
+	repo.commitFile("foo.txt", "hello")
+	repo.git("branch", "-M", "main")
+
+	// Fake ssh command: record whether it got "-i <key>" and run the
+	// remote command locally.
+	tmp := t.TempDir()
+	logPath := filepath.Join(tmp, "ssh.log")
+	script := filepath.Join(tmp, "fake-ssh")
+	content := "#!/bin/sh\n" +
+		"if [ \"$1\" = \"-i\" ]; then echo key >> \"" + logPath + "\"; shift 2; else echo nokey >> \"" + logPath + "\"; fi\n" +
+		"shift\n" +
+		"exec sh -c \"$1\"\n"
+	if err := os.WriteFile(script, []byte(content), 0700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("GIT_SSH_COMMAND", script)
+	t.Setenv("GIT_SSH_VARIANT", "simple")
+
+	key := base64.StdEncoding.EncodeToString([]byte("not a real key"))
+	src := "ssh://example.invalid" + repo.dir + "?ref=main&sshkey=" + key
+
+	g := new(GitGetter)
+	dst := filepath.Join(t.TempDir(), "target")
+
+	u, err := urlhelper.Parse(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := g.Get(dst, u); err != nil {
+		t.Fatalf("clone: %s", err)
+	}
+
+	repo.commitFile("bar.txt", "world")
+
+	u, err = urlhelper.Parse(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := g.Get(dst, u); err != nil {
+		t.Fatalf("update: %s", err)
+	}
+	if _, err := os.Stat(filepath.Join(dst, "bar.txt")); err != nil {
+		t.Fatalf("update did not fetch the new commit: %s", err)
+	}
+
+	log, err := os.ReadFile(logPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(log), "nokey") {
+		t.Fatalf("ssh was run without the key:\n%s", log)
+	}
+}
+
 func TestGitGetter_sshSCPStyle(t *testing.T) {
 	if !testHasGit {
 		t.Skip("git not found, skipping")
